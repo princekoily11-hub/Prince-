@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop profile, UPI QR metadata, reminder settings, and language configuration for the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the shop owner." },
+        "shopName": { "type": "string", "description": "Display name of the shop." },
+        "ownerName": { "type": "string", "description": "Name of the shop owner." },
+        "phone": { "type": "string", "description": "Optional contact mobile number." },
+        "address": { "type": "string", "description": "Optional shop street address." },
+        "upiId": { "type": "string", "description": "Optional merchant UPI ID (e.g., name@bank)." },
+        "qrImageLocalPath": { "type": "string", "description": "Local app-private file path of uploaded genuine UPI QR." },
+        "customerPortalBaseUrl": { "type": "string", "description": "Optional deployed HTTPS customer website base URL." },
+        "autoReminderEnabled": { "type": "boolean", "description": "Whether smart due-date reminders are enabled." },
+        "maxFollowUps": { "type": "integer", "description": "Maximum allowed polite follow-up reminders (1 to 3)." },
+        "language": { "type": "string", "enum": ["hi"], "description": "UI language code (Hindi)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "shopName", "ownerName", "autoReminderEnabled", "maxFollowUps", "language", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Individual customer account and digital udhari diary header scoped under the owner UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalUdhari": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "balance": { "type": "number" },
+        "nextDueDate": { "type": "string" },
+        "lastPromise": { "type": "string" },
+        "portalToken": { "type": "string" },
+        "portalTokenExpiresAt": { "type": "string" },
+        "reminderOptIn": { "type": "boolean" },
+        "remindersStopped": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "totalUdhari", "totalPaid", "balance", "portalToken", "reminderOptIn", "remindersStopped", "createdAt", "updatedAt"]
+    },
+    "DiaryTransaction": {
+      "title": "DiaryTransaction",
+      "description": "Append-only udhari, payment, or bill entry in a customer's diary. Deletion is disabled in rules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "type": { "type": "string", "enum": ["UDHARI", "PAYMENT", "BILL"] },
+        "itemName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceImpact": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "promiseNote": { "type": "string" },
+        "paymentRef": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["CONFIRMED", "PENDING_VERIFICATION", "DUE"] },
+        "txDate": { "type": "string" },
+        "billId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "customerName", "type", "itemName", "quantity", "unitPrice", "totalAmount", "paidAmount", "balanceImpact", "paymentStatus", "txDate", "createdAt", "updatedAt"]
+    },
+    "ShopBill": {
+      "title": "ShopBill",
+      "description": "GST/non-GST shop bill with multiple line items linked to a customer diary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "billNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "lineItems": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingAmount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "billDate": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "UNPAID"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "billNumber", "customerId", "customerName", "itemsSummary", "lineItems", "subtotal", "discount", "grandTotal", "paidAmount", "remainingAmount", "billDate", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "ReminderLog": {
+      "title": "ReminderLog",
+      "description": "Tracked payment reminder and message log with opt-out and follow-up cap.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "SMS", "VOICE_CONSENT", "OWNER_ALERT"] },
+        "status": { "type": "string", "enum": ["SCHEDULED", "SHARED_MANUALLY", "STOPPED_PAID", "OPTED_OUT", "FAILED"] },
+        "dueDate": { "type": "string" },
+        "promiseNote": { "type": "string" },
+        "followUpCount": { "type": "integer" },
+        "messagePreview": { "type": "string" },
+        "portalLink": { "type": "string" },
+        "amountDue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "customerName", "channel", "status", "followUpCount", "messagePreview", "portalLink", "amountDue", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable owner audit log recording creations, edits, payment confirmations, and reminders.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "summary": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "summary", "entityType", "entityId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Owner shop settings document (docId = shop)."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Owner's private customer directory."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/DiaryTransaction" },
+      "description": "Immutable-history udhari, payment, and bill ledger entries."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/ShopBill" },
+      "description": "Generated shop bills linked to customer diaries."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderLog" },
+      "description": "Reminder history and message logs with follow-up limits."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only owner audit trail."
+    }
+  }
+}

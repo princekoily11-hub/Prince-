@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>मिंटू पाठक जनरल शॉप — ग्राहक खाता</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0B6E4F" />
+  <style>
+    :root { --primary:#0B6E4F; --accent:#D97706; --bg:#FAF8F4; --card:#FFFFFF; --text:#1C1917; --muted:#57534E; --danger:#B91C1C; --ok:#15803D; --border:#E3DDD0; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family: "Noto Sans Devanagari", system-ui, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { background:linear-gradient(135deg,#0B6E4F,#064E3B); color:#fff; padding:20px 16px; border-bottom:4px solid var(--accent); }
+    header h1 { font-size:20px; }
+    header p { font-size:13px; opacity:.9; }
+    main { max-width:520px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; }
+    .balance { font-size:32px; font-weight:700; color:var(--danger); }
+    .muted { color:var(--muted); font-size:13px; }
+    .btn { display:block; width:100%; text-align:center; padding:12px; border-radius:12px; border:none; font-size:15px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff; text-decoration:none; }
+    .btn-outline { background:#fff; color:var(--primary); border:1.5px solid var(--primary); margin-top:8px; }
+    input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border); font-size:15px; margin-top:6px; }
+    .row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f0ebe0; }
+    .row:last-child { border-bottom:none; }
+    .pill { font-size:11px; padding:3px 9px; border-radius:999px; font-weight:600; }
+    .pill-due { background:#FEE2E2; color:var(--danger); }
+    .pill-ok { background:#DCFCE7; color:var(--ok); }
+    .pill-wait { background:#FEF3C7; color:#92400E; }
+    .qr { width:200px; height:200px; object-fit:contain; display:block; margin:10px auto; border:1px solid var(--border); border-radius:12px; padding:6px; background:#fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="shopName">मिंटू पाठक जनरल शॉप</h1>
+    <p>सुरक्षित ग्राहक खाता • बिना ऐप डाउनलोड किए देखें</p>
+  </header>
+
+  <main id="app">
+    <div class="card">
+      <h2>खाता लोड हो रहा है...</h2>
+      <p class="muted">आपका निजी सुरक्षित लिंक जांचा जा रहा है।</p>
+    </div>
+  </main>
+
+  <script>
+    const PORTAL_API_BASE = window.PORTAL_API_BASE || "https://us-central1-gen-lang-client-0228625832.cloudfunctions.net";
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token") || "";
+    const app = document.getElementById("app");
+
+    function esc(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str ?? "");
+      return div.innerHTML;
+    }
+
+    function inr(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    async function loadPortal() {
+      if (!token) {
+        app.innerHTML = `<div class="card"><h2>निजी लिंक आवश्यक है</h2><p class="muted">कृपया दुकानदार द्वारा भेजा गया पूरा निजी लिंक खोलें। आपकी सुरक्षा के लिए किसी अन्य ग्राहक का खाता यहाँ नहीं दिखाया जाता।</p></div>`;
+        return;
+      }
+      try {
+        const res = await fetch(`${PORTAL_API_BASE}/getCustomerPortal?token=${encodeURIComponent(token)}`);
+        if (!res.ok) throw new Error("लिंक अमान्य है या इसकी अवधि समाप्त हो गई है।");
+        const data = await res.json();
+        renderPortal(data);
+      } catch (err) {
+        app.innerHTML = `<div class="card"><h2>खाता नहीं खुल सका</h2><p class="muted">${esc(err.message)}</p><p class="muted" style="margin-top:8px;">कृपया दुकान से नया निजी लिंक प्राप्त करें।</p></div>`;
+      }
+    }
+
+    function renderPortal(data) {
+      document.getElementById("shopName").textContent = data.shopName || "मिंटू पाठक जनरल शॉप";
+      const c = data.customer;
+      const bills = data.bills || [];
+      const txs = data.transactions || [];
+      const upiLink = data.upiId
+        ? `upi://pay?pa=${encodeURIComponent(data.upiId)}&pn=${encodeURIComponent(data.shopName)}&am=${encodeURIComponent(c.balance)}&cu=INR`
+        : "";
+
+      app.innerHTML = `
+        <div class="card">
+          <div class="muted">नमस्ते ${esc(c.name)} जी</div>
+          <div class="muted" style="margin-top:8px;">वर्तमान बाकी उधार</div>
+          <div class="balance">${inr(c.balance)}</div>
+          <div class="muted" style="margin-top:6px;">देय तारीख: ${esc(c.nextDueDate || "तय नहीं")}</div>
+          <div class="row" style="margin-top:8px; border-top:1px solid #f0ebe0; border-bottom:none;">
+            <span>कुल उधारी: <b>${inr(c.totalUdhari)}</b></span>
+            <span>कुल जमा: <b style="color:var(--ok)">${inr(c.totalPaid)}</b></span>
+          </div>
+        </div>
+
+        ${c.balance > 0 ? `
+        <div class="card">
+          <h3>ऑनलाइन भुगतान (UPI)</h3>
+          ${data.upiQrUrl ? `<img class="qr" src="${esc(data.upiQrUrl)}" alt="Shop UPI QR" />` : `<p class="muted">दुकान UPI ID: <b>${esc(data.upiId || "दुकान से प्राप्त करें")}</b></p>`}
+          ${upiLink ? `<a class="btn" href="${esc(upiLink)}">अभी भुगतान करें (Pay Now)</a>` : ""}
+          <p class="muted" style="margin-top:8px;">नोट: QR स्कैन करने से भुगतान अपने आप सफल नहीं होता। भुगतान के बाद नीचे UTR / Ref नंबर लिखें।</p>
+          <input id="utrInput" placeholder="UPI Ref / UTR नंबर लिखें" />
+          <input id="amtInput" type="number" value="${esc(c.balance)}" placeholder="रकम (₹)" />
+          <button class="btn btn-outline" id="refBtn">भुगतान रेफरेंस भेजें</button>
+          <p id="refStatus" class="muted" style="margin-top:6px;"></p>
+        </div>` : `<div class="card"><span class="pill pill-ok">आपका पूरा खाता साफ है! धन्यवाद।</span></div>`}
+
+        <div class="card">
+          <h3>बिल विवरण (${bills.length})</h3>
+          ${bills.length === 0 ? `<p class="muted">अभी कोई बिल नहीं है।</p>` : bills.map(b => `
+            <div class="row">
+              <div>
+                <div><b>#${esc(b.billNumber)}</b> • ${esc(b.billDate)}</div>
+                <div class="muted">${esc(b.itemsSummary)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div><b>${inr(b.grandTotal)}</b></div>
+                <span class="pill ${b.paymentStatus === "PAID" ? "pill-ok" : "pill-due"}">${b.paymentStatus === "PAID" ? "जमा" : "बाकी " + inr(b.remainingAmount)}</span>
+              </div>
+            </div>
+          `).join("")}
+          <button class="btn btn-outline" onclick="window.print()">विवरण डाउनलोड / प्रिंट करें</button>
+        </div>
+
+        <div class="card">
+          <h3>लेन-देन इतिहास (${txs.length})</h3>
+          ${txs.length === 0 ? `<p class="muted">कोई लेन-देन दर्ज नहीं है।</p>` : txs.map(t => `
+            <div class="row">
+              <div>
+                <div><b>${esc(t.itemName)}</b></div>
+                <div class="muted">${esc(t.txDate)} ${t.paymentRef ? "• Ref: " + esc(t.paymentRef) : ""}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:700; color:${t.type === "PAYMENT" ? "var(--ok)" : "var(--text)"}">${t.type === "PAYMENT" ? "+" : ""}${inr(t.totalAmount)}</div>
+                <span class="pill ${t.paymentStatus === "CONFIRMED" ? "pill-ok" : t.paymentStatus === "PENDING_VERIFICATION" ? "pill-wait" : "pill-due"}">${t.paymentStatus === "CONFIRMED" ? "पक्का" : t.paymentStatus === "PENDING_VERIFICATION" ? "जांच बाकी" : "बाकी"}</span>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      const refBtn = document.getElementById("refBtn");
+      if (refBtn) {
+        refBtn.onclick = async () => {
+          const ref = document.getElementById("utrInput").value.trim();
+          const amt = Number(document.getElementById("amtInput").value || 0);
+          const statusEl = document.getElementById("refStatus");
+          if (!ref || amt <= 0) {
+            statusEl.textContent = "कृपया सही UTR नंबर और रकम लिखें।";
+            return;
+          }
+          refBtn.disabled = true;
+          try {
+            const r = await fetch(`${PORTAL_API_BASE}/submitPaymentReference`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token, paymentRef: ref, amount: amt })
+            });
+            const body = await r.json();
+            if (!r.ok) throw new Error(body.error || "सबमिट असफल");
+            statusEl.textContent = "रेफरेंस दर्ज हुआ। दुकान मालिक द्वारा सत्यापन के बाद राशि कम होगी।";
+          } catch (e) {
+            statusEl.textContent = e.message;
+          } finally {
+            refBtn.disabled = false;
+          }
+        };
+      }
+    }
+
+    loadPortal();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "Mintu दुकान AI — ग्राहक खाता",
+  "short_name": "Mintu खाता",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#0B6E4F",
+  "lang": "hi"
+}

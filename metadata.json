@@ -1,0 +1,6 @@
+{
+  "name": "Mintu दुकान AI",
+  "description": "मिंटू पाठक जनरल शॉप के लिए संपूर्ण हिंदी दुकान प्रबंधन, उधारी डायरी, पीडीएफ बिलिंग, क्यूआर पेमेंट और AI सहायक ऐप।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
